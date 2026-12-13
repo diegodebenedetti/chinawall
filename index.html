@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Muralla del Dragón</title>
+<meta name="claude:search" content="Juego cooperativo de defensa por carriles para dos jugadores en el celular. Se colocan defensores (ballesteros, pandas, monjes, dragones de jade, cohetes y petardos) sobre una grilla para frenar oleadas de invasores que llegan por mar hacia la Gran Muralla. Gráficos 2D de caricatura, se puede jugar solo o crear una partida para que otra persona se una. Tower defense tipo plantas contra zombis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Laca roja, oro, jade y tinta sobre papel de arroz. Un solo mundo visual. */
+  --lacquer:#b8322a; --lacquer-deep:#7d1d19; --gold:#f1c65a; --jade:#2fa07a; --ink:#2b1810; --paper:#f6ead0;
+  --display:"Lilita One","Trebuchet MS",sans-serif; --body:"Nunito",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#49a6c4;font-family:var(--body);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;display:block;touch-action:none}
+.screen{position:fixed;inset:0;overflow:auto;display:flex;padding:16px;touch-action:pan-y;
+  background:
+    radial-gradient(circle at 78% 18%, #f2674f 0 46px, rgba(255,244,207,.5) 47px 78px, transparent 79px),
+    linear-gradient(#49a6c4 0%, #bfe3d0 46%, #fde6b0 62%, #78bc54 62.2%, #6aad4c 100%);}
+[hidden]{display:none!important}
+.card{margin:auto;width:min(460px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);padding:20px 20px 22px;display:flex;flex-direction:column;gap:14px}
+.crest{display:flex;align-items:center;gap:12px}
+.crest .seal{flex:none;width:58px;height:58px;border-radius:12px;background:var(--lacquer);border:3px solid var(--ink);color:var(--gold);font-size:22px;line-height:1.05;display:grid;place-items:center;text-align:center;font-weight:800}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,8vw,38px);line-height:1;margin:0;color:var(--lacquer);-webkit-text-stroke:1.5px var(--ink);text-wrap:balance}
+h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+p{margin:0;font-size:15px;line-height:1.4}
+.sub{color:#5a3f30}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 150px;font-family:var(--display);font-size:20px;color:#fff7e0;background:var(--lacquer);border:3px solid var(--ink);border-radius:14px;padding:13px 14px;box-shadow:0 5px 0 var(--ink);cursor:pointer;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.jade{background:var(--jade)} .btn.wood{background:#8a5a34}
+.btn:disabled{background:#9a8f86;cursor:not-allowed}
+.panel{background:#efdcb4;border:2.5px solid var(--ink);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.game{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
+.game .btn{flex:none;font-size:17px;padding:8px 16px}
+#netState{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+#netState::before{content:"";width:10px;height:10px;border-radius:50%;background:#c9a23f;border:2px solid var(--ink)}
+#netState[data-s="ready"]::before{background:var(--jade)} #netState[data-s="off"]::before{background:#8a8078}
+#menuMsg{color:var(--lacquer-deep);font-weight:800} #menuMsg:empty{display:none}
+.code{font-family:var(--display);font-size:44px;letter-spacing:.12em;color:var(--lacquer);text-align:center;-webkit-text-stroke:1.5px var(--ink)}
+.tips{font-size:13px;color:#5a3f30}
+#codeIn{flex:1;min-width:0;font-family:var(--display);font-size:24px;letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:8px;border:3px solid var(--ink);border-radius:12px;background:#fffaf0;color:var(--ink);user-select:text;-webkit-user-select:text}
+#codeIn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-height:480px) and (min-width:600px){
+  #menu .card{width:min(760px,100%);display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:14px 16px 16px}
+  #menu .crest,#menu .tips,#menu #menuMsg{grid-column:1/-1}
+  #menu .panel{grid-row:2/4;grid-column:2}
+  #lobby .card{width:min(620px,100%);gap:8px;padding:12px 16px 16px} .code{font-size:34px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section class="screen" id="menu">
+  <div class="card">
+    <div class="crest"><div class="seal">龙<br>墙</div><div><h1>Muralla del Dragón</h1><p class="sub">Defensa cooperativa de la Gran Muralla</p></div></div>
+    <p>Los invasores desembarcan en la costa. Colocá defensores en los carriles, juntá monedas de chi y que nadie llegue a la muralla.</p>
+    <div class="row">
+      <button class="btn" id="btnSolo">Jugar solo</button>
+      <button class="btn jade" id="btnHost" disabled>Crear partida</button>
+    </div>
+    <div class="panel">
+      <h2 id="listTitle">Partidas abiertas</h2>
+      <div class="game" id="joinCode" hidden><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO" aria-label="Código de la partida"><button class="btn jade" id="btnJoin">Unirse</button></div>
+      <div id="games"></div>
+      <p class="sub" id="noGames">Todavía no hay ninguna. Cuando tu pareja cree una con este mismo enlace abierto, aparece acá.</p>
+      <div id="netState" data-s="connecting">Conectando multijugador…</div>
+    </div>
+    <p id="menuMsg"></p>
+    <p class="tips">En el celular se juega con el teléfono de costado. Tocá una carta y después una casilla, o arrastrala.</p>
+  </div>
+</section>
+
+<section class="screen" id="lobby" hidden>
+  <div class="card">
+    <h1 id="lobbyTitle">Partida creada</h1>
+    <div class="code" id="lobbyCode">····</div>
+    <p id="lobbyHelp"></p>
+    <div class="panel"><p id="lobbyPeer" style="font-weight:800">Jugador 2: esperando…</p></div>
+    <div class="panel" id="shareRow" hidden><p id="shareUrl" style="word-break:break-all;font-size:13px;user-select:all;-webkit-user-select:all"></p><button class="btn" id="btnCopy" style="flex:none;font-size:17px;padding:9px 14px">Compartir enlace</button></div>
+    <div class="row">
+      <button class="btn jade" id="btnStart">Empezar</button>
+      <button class="btn wood" id="btnCancel">Salir</button>
+    </div>
+  </div>
+</section>
+
+<script src="art.js"></script>
+<script src="net.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

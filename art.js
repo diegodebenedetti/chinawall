@@ -67,7 +67,7 @@ function shadow(x, y, r) {
   ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, TAU);
   ctx.fillStyle = 'rgba(20,30,10,.28)'; ctx.fill();
 }
-let BLINK = false;
+let BLINK = false, WALK = 0; // WALK: fase de caminata de los héroes (0 = quieto)
 // Volumen de aguada: sombra húmeda abajo y reserva de papel arriba.
 function SHD(x, y, rx, ry) {
   ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.clip();
@@ -123,10 +123,11 @@ function dTea(t, o, sh) {
 }
 
 function dArcher(t, o, sh) {
-  const b = Math.sin(t * 3) * 1.3, rc = sh * 7;
+  const b = WALK ? Math.abs(Math.cos(WALK)) * 2.5 : Math.sin(t * 3) * 1.3, rc = sh * 7;
   shadow(0, 0, 22);
-  LB(-6, -18, -8, -3, 7, '#3a3f5c'); LB(6, -18, 8, -3, 7, '#454b6e');
-  E(-7, -1.5, 7, 3.6, '#1d1d28', 2); E(10, -1.5, 7, 3.6, '#1d1d28', 2);
+  const ws = WALK ? Math.sin(WALK) * 10 : 0, wl = WALK ? Math.max(0, Math.sin(WALK)) * 4 : 0, wr = WALK ? Math.max(0, -Math.sin(WALK)) * 4 : 0;
+  LB(-6, -18, -8 - ws, -3 - wl, 7, '#3a3f5c'); LB(6, -18, 8 + ws, -3 - wr, 7, '#454b6e');
+  E(-7 - ws, -1.5 - wl, 7, 3.6, '#1d1d28', 2); E(10 + ws, -1.5 - wr, 7, 3.6, '#1d1d28', 2);
   ctx.save(); ctx.translate(-rc * 0.35, b);
   // carcaj
   R(-21, -48, 8, 24, 3, '#7a4a22'); L([-19, -50, -19, -56], '#e9e2cf', 2); L([-15, -50, -14, -57], '#e9e2cf', 2);
@@ -159,10 +160,11 @@ function dArcher(t, o, sh) {
 }
 
 function dPanda(t, o, sh, hpf) {
-  const b = Math.sin(t * 2) * 1.2, chew = Math.sin(t * 9) * 1.2;
+  const b = Math.sin(t * 2) * 1.2, chew = Math.sin(t * 9) * 1.2, ws = WALK ? Math.sin(WALK) : 0, pw = Math.sin(Math.min(1, sh) * Math.PI);
   shadow(0, 0, 30);
   // piernas
-  E(-15, -6, 12, 8, '#262228'); E(15, -6, 12, 8, '#262228');
+  E(-15 - ws * 5, -6 - Math.max(0, ws) * 4, 12, 8, '#262228'); E(15 + ws * 5, -6 - Math.max(0, -ws) * 4, 12, 8, '#262228');
+  ctx.rotate(ws * 0.07 + pw * 0.22); ctx.translate(pw * 8, 0);
   E(-19, -4, 5, 4, '#6b6470', 0); E(19, -4, 5, 4, '#6b6470', 0);
   ctx.save(); ctx.translate(0, b * 0.5);
   // cuerpo
@@ -197,10 +199,11 @@ function dPanda(t, o, sh, hpf) {
 }
 
 function dMonk(t, o, sh) {
-  const b = Math.sin(t * 2.6) * 1.3, sw = Math.sin(Math.min(1, sh) * Math.PI);
+  const b = WALK ? Math.abs(Math.cos(WALK)) * 2.5 : Math.sin(t * 2.6) * 1.3, sw = Math.sin(Math.min(1, sh) * Math.PI);
   shadow(0, 0, 23);
-  LB(-6, -18, -9 - sw * 3, -3, 7, '#f0e4c8'); LB(6, -18, 10 + sw * 6, -3, 7, '#f0e4c8');
-  E(-9 - sw * 3, -1.5, 7, 3.5, '#3a2a20', 2); E(12 + sw * 6, -1.5, 7, 3.5, '#3a2a20', 2);
+  const ws = WALK ? Math.sin(WALK) * 10 : 0, wl = WALK ? Math.max(0, Math.sin(WALK)) * 4 : 0, wr = WALK ? Math.max(0, -Math.sin(WALK)) * 4 : 0;
+  LB(-6, -18, -9 - sw * 3 - ws, -3 - wl, 7, '#f0e4c8'); LB(6, -18, 10 + sw * 6 + ws, -3 - wr, 7, '#f0e4c8');
+  E(-9 - sw * 3 - ws, -1.5 - wl, 7, 3.5, '#3a2a20', 2); E(12 + sw * 6 + ws, -1.5 - wr, 7, 3.5, '#3a2a20', 2);
   ctx.save(); ctx.translate(sw * 6, b); ctx.rotate(sw * 0.12);
   // túnica naranja
   R(-15, -45, 30, 31, 9, '#ee8a2c');
@@ -234,6 +237,7 @@ function dMonk(t, o, sh) {
 function dJade(t, o, sh) {
   const b = Math.sin(t * 2.2) * 1.5, open = sh;
   shadow(0, 0, 26);
+  if (WALK) { ctx.translate(Math.sin(WALK * 1.4) * 3, -Math.abs(Math.sin(WALK * 0.7)) * 3); ctx.rotate(Math.sin(WALK * 1.4) * 0.06); }
   const G1 = '#3fbf8f', G2 = '#2a8c69', G3 = '#b9f0d6';
   // espiras
   E(0, -9, 24, 9, G2); E(0, -11, 20, 5, G3, 0);
@@ -539,6 +543,12 @@ function spellIcon(id, t) {
     case 'rage': P([-12, 12, -4, -14, 0, -2, 6, -16, 13, 12, 0, 6], '#cf3b2e', 2.5); P([-4, 10, 1, -2, 6, 10], '#e8b63a', 0); break;
     case 'reinf': for (const x of [-8, 8]) { E(x, 4, 7, 7, '#eac39b', 2); P([x - 11, 1, x, -10, x + 11, 1, x, -1], '#22222b', 2); } break;
     case 'sake': R(-7, -4, 14, 18, 4, '#f7f3ea', 2.5); R(-3.5, -14, 7, 11, 2, '#f7f3ea', 2.5); R(-7, 2, 14, 6, 0, '#cf3b2e', 0); break;
+    case 'dash': for (let i = -1; i <= 1; i++) L([i * 10 - 6, -11, i * 10 + 4, 0, i * 10 - 6, 11], i === 1 ? '#cf3b2e' : '#3a2a1c', 4); break;
+    case 'shield': P([-13, -13, 13, -13, 13, 2, 0, 16, -13, 2], '#2fa07a', 2.5); P([-7, -8, 7, -8, 7, 1, 0, 9, -7, 1], '#e8b63a', 0); break;
+    case 'sword': P([-2.5, -17, 2.5, -17, 3.5, 5, -3.5, 5], '#dfe4ea', 2); R(-9, 5, 18, 4, 1, '#e8b63a', 1.8); R(-2.5, 9, 5, 9, 1, '#5a3a1c', 1.8); break;
+    case 'bow': ctx.beginPath(); ctx.arc(-8, 0, 16, -1.1, 1.1); ctx.strokeStyle = K('#8a5a2b'); ctx.lineWidth = 4; ctx.stroke(); L([-0.8, -14, -0.8, 14], '#f6ead0', 1.5); L([-10, 0, 13, 0], '#3a2a1c', 2.5); break;
+    case 'boot': P([-8, -14, 3, -14, 3, 2, 14, 6, 14, 13, -8, 13], '#8a5a2b', 2.5); L([-8, 8, 14, 8], '#e8b63a', 2); break;
+    case 'amulet': L([-8, -16, 0, -4, 8, -16], '#5a3a1c', 2); E(0, 4, 10, 10, '#3fbf8f', 2.5); E(0, 4, 3.5, 3.5, '#f3ecd6', 1.5); break;
     case 'burn': L([10, -12, -8, 10], '#5a3a1c', 3); P([-12, 6, -6, 15, -3, 8], '#dfe4ea', 1.5); P([4, -16, 14, -18, 16, -6, 10, -10], '#e8862e', 2); break;
   }
 }

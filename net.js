@@ -29,7 +29,7 @@ const Net = {
       await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'peerjs.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
       if (!window.Peer) throw 0;
       this.kind = 'peer'; this.ok = true; this.state = 'ready';
-      setInterval(() => this._flush(), 100);
+      setInterval(() => this._flush(), 40);
     } catch (e) { this.state = 'off'; }
   },
   err: '', peer: null, conn: null, _rp: null, _rAt: 0, _dirty: false, _hb: 0, _role: null,
@@ -47,7 +47,7 @@ const Net = {
       }
     }
     const c = this.conn; if (!c || !c.open) return;
-    if (!this._dirty && now - this._hb < 700) return;
+    if (!this._dirty && now - this._hb < 600) return;
     this._dirty = false; this._hb = now; try { c.send(this._mine); } catch (e) {}
   },
   _wire(c) {

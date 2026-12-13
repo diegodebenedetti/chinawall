@@ -1,6 +1,5 @@
 # Muralla del Dragón
 
-Juego web cooperativo de defensa por carriles para dos jugadores (celular o escritorio).
-Uno crea la partida y comparte el enlace o el código de 4 letras; el otro se une.
+MOBA web de una sola línea para celular: dos jugadores en cooperativo (o uno con un compañero bot) contra dos héroes de la IA. Selección de héroes, niveles, oro, tienda, súbditos y torres. Sin dependencias de compilación: HTML + Canvas.
 
-La conexión entre jugadores usa [PeerJS](https://peerjs.com) (licencia MIT), incluido en `peerjs.min.js`.
+Jugar: https://diegodebenedetti.github.io/chinawall/

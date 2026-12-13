@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Muralla del Dragón</title>
-<meta name="claude:search" content="Juego de defensa por carriles para dos jugadores en el celular, cooperativo o en duelo uno contra uno, con estética de pintura china tradicional a tinta sobre papel de arroz. Se colocan defensores (ballesteros, pandas, monjes, dragones de jade, cohetes y petardos) sobre una grilla para frenar a los invasores que llegan por mar hacia la Gran Muralla, y se juegan cartas de poder de un mazo. Se puede jugar solo, en pareja contra las oleadas, o en duelo donde uno defiende y el otro manda las tropas invasoras. Tower defense tipo plantas contra zombis.">
+<meta name="claude:search" content="MOBA de una sola línea para celular con estética de pintura china a tinta: dos jugadores en cooperativo (o uno con un compañero bot) contra dos héroes de la IA. Selección de héroes (tiradora, luchador, tanque, mago), habilidades con espera, niveles, oro, tienda de objetos, súbditos, torres y base. Se juega por código de partida.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -75,11 +75,25 @@ p{margin:0;font-size:15px;line-height:1.4}
 .btn.mode[aria-pressed="true"]{background:var(--jade);box-shadow:inset 0 0 0 3px var(--jade),inset 0 0 0 4.2px rgba(248,241,220,.6),0 1px 0 rgba(26,21,18,.35);transform:translateY(4px)}
 #codeIn{flex:1;min-width:0;font-family:var(--display);font-size:28px;letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:6px;border:2px solid var(--ink);border-radius:4px;background:#fffaf0;color:var(--ink);user-select:text;-webkit-user-select:text}
 #codeIn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card.wide{width:min(900px,100%)}
+#heroes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.hcard{position:relative;font-family:var(--body);color:var(--ink);text-align:left;background:var(--paper-lite);border:2px solid var(--ink);border-radius:5px;padding:6px 8px 8px;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s;box-shadow:0 4px 0 rgba(26,21,18,.25)}
+.hcard canvas{width:100%;height:110px;object-fit:contain;border-bottom:1.5px solid var(--seal)}
+.hcard strong{font-family:var(--display);font-weight:400;font-size:26px;line-height:1}
+.hcard em{font-style:normal;font-weight:800;font-size:12px;color:var(--seal);text-transform:uppercase;letter-spacing:.06em}
+.hcard ul{margin:2px 0 0;padding-left:15px;font-size:12px;line-height:1.3;color:#5a4a3a}
+.hcard .tag{position:absolute;top:6px;right:6px;font-size:11px;font-weight:800;color:var(--paper-lite);background:var(--jade);border:1.5px solid var(--ink);border-radius:3px;padding:1px 6px;transform:rotate(3deg)}
+.hcard .tag:empty{display:none}
+.hcard[aria-pressed="true"]{background:#fff8e2;transform:translateY(-5px);box-shadow:0 9px 0 rgba(26,21,18,.25),inset 0 0 0 3px var(--gold)}
+.hcard:disabled{filter:grayscale(.8) opacity(.6);cursor:not-allowed}.hcard:disabled .tag{background:var(--seal)}
+.hcard:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:640px){#heroes{grid-template-columns:repeat(2,1fr)}}
 @media (max-height:480px) and (min-width:600px){
   #menu .card{width:min(780px,100%);display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;padding:14px 18px 16px}
   #menu .crest,#menu .tips,#menu #menuMsg{grid-column:1/-1}
   #menu #hero{height:70px} #menu .panel{grid-row:2/5;grid-column:2}
-  #lobby .card{width:min(700px,100%);gap:8px;padding:12px 18px 16px} .code{font-size:38px}
+  #pick .card{gap:8px;padding:12px 18px 16px} .code{font-size:34px} #pick h1{font-size:30px} #pick .seal{width:44px;height:44px;font-size:18px}
+  .hcard canvas{height:74px} .hcard ul{font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -90,9 +104,9 @@ p{margin:0;font-size:15px;line-height:1.4}
 
 <section class="screen" id="menu">
   <div class="card">
-    <div class="crest"><div class="seal">龙<br>墙</div><div><h1>Muralla del Dragón</h1><p class="sub">Defendé la Gran Muralla en pareja o en duelo</p></div></div>
+    <div class="crest"><div class="seal">龙<br>墙</div><div><h1>Muralla del Dragón</h1><p class="sub">MOBA de una línea · 2 contra 2 frente a la IA</p></div></div>
     <canvas id="hero" aria-hidden="true"></canvas>
-    <p>Los invasores desembarcan en la costa. Colocá defensores, juntá monedas de chi y jugá tus cartas de poder para que nadie cruce la muralla.</p>
+    <p>Elegí tu héroe, subí de nivel, comprá objetos y empujá la línea con tus súbditos hasta destruir el campamento invasor. Vos y tu pareja contra dos héroes de la IA.</p>
     <div class="row">
       <button class="btn" id="btnSolo">Jugar solo</button>
       <button class="btn jade" id="btnHost" disabled>Crear partida</button>
@@ -107,22 +121,20 @@ p{margin:0;font-size:15px;line-height:1.4}
     <p id="menuMsg"></p>
     <div class="row" style="align-items:center">
       <button class="btn ghost" id="btnFs">⛶ Pantalla completa</button>
-      <p class="tips" id="fsTip" style="flex:1 1 200px">Se juega con el teléfono de costado. Tocá una carta y después una casilla, o arrastrala.</p>
+      <p class="tips" id="fsTip" style="flex:1 1 200px">Se juega con el teléfono de costado. Palanca a la izquierda para moverte; a la derecha, ataque y habilidades.</p>
     </div>
   </div>
 </section>
 
-<section class="screen" id="lobby" hidden>
-  <div class="card">
-    <h1 id="lobbyTitle">Partida creada</h1>
-    <div class="code" id="lobbyCode">····</div>
-    <p id="lobbyHelp"></p>
-    <div class="panel" id="modes"><h2>Modo de juego</h2><div class="row"><button class="btn mode" data-m="coop">Cooperativo</button><button class="btn mode" data-m="def">Duelo: defiendo</button><button class="btn mode" data-m="atk">Duelo: ataco</button></div></div>
-    <div class="panel" id="shareRow" hidden><p id="shareUrl" style="word-break:break-all;font-size:13px;user-select:all;-webkit-user-select:all"></p><button class="btn" id="btnCopy" style="flex:none;font-size:20px;padding:9px 14px">Compartir enlace</button></div>
-    <div class="panel"><p id="lobbyPeer" style="font-weight:800">Jugador 2: esperando…</p></div>
+<section class="screen" id="pick" hidden>
+  <div class="card wide">
+    <div class="crest"><div class="seal">英<br>雄</div><div><h1>Elegí tu héroe</h1><p class="sub" id="pickPeer"></p></div></div>
+    <div class="panel" id="pickCode" hidden><div class="row" style="align-items:center"><span class="code" id="codeTxt">····</span><p class="sub" style="flex:1 1 160px">Código de la partida. Tu pareja lo escribe en «Unirse», o le mandás el enlace.</p></div>
+      <div class="row" id="shareRow" hidden style="align-items:center"><p id="shareUrl" style="flex:1 1 200px;word-break:break-all;font-size:13px;user-select:all;-webkit-user-select:all"></p><button class="btn" id="btnCopy" style="flex:none;font-size:20px;padding:9px 14px">Compartir enlace</button></div></div>
+    <div id="heroes"></div>
     <div class="row">
-      <button class="btn jade" id="btnStart">Empezar</button>
-      <button class="btn wood" id="btnCancel">Salir</button>
+      <button class="btn jade" id="btnGo" disabled>Empezar</button>
+      <button class="btn wood" id="btnBack" style="flex:0 1 140px">Salir</button>
     </div>
   </div>
 </section>
@@ -130,6 +142,6 @@ p{margin:0;font-size:15px;line-height:1.4}
 <script src="art.js"></script>
 <script src="net.js"></script>
 <script src="audio.js"></script>
-<script src="game.js"></script>
+<script src="moba.js"></script>
 </body>
 </html>

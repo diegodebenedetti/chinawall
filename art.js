@@ -2,22 +2,26 @@
    Todos los personajes se dibujan con los pies en (0,0) mirando a la derecha. */
 'use strict';
 let ctx = null;
-const OUT = '#2b1810';
+const OUT = '#120d0a';
 const TAU = Math.PI * 2;
 let TINT = 0, TINTC = [255, 255, 255];
 const _cc = new Map();
+// «Shader» de pigmento: todo color pasa por aquí y sale como pigmento mineral sobre papel de arroz.
+const _pg = new Map();
+function PIG(hex) {
+  let v = _pg.get(hex); if (v) return v;
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const l = 0.3 * r + 0.59 * g + 0.11 * b, sat = 0.74;
+  r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat;
+  r = (r * 0.86 + 236 * 0.14) * 0.97; g = (g * 0.86 + 222 * 0.14) * 0.96; b = (b * 0.86 + 190 * 0.14) * 0.93;
+  v = [r | 0, g | 0, b | 0]; _pg.set(hex, v); return v;
+}
 function K(hex) {
-  if (!TINT) return hex;
-  const q = Math.round(TINT * 4);
-  if (!q) return hex;
-  const key = hex + q + TINTC[0] + TINTC[2];
-  let v = _cc.get(key);
-  if (v) return v;
-  const n = parseInt(hex.slice(1), 16), a = q / 4;
-  const r = (n >> 16), g = (n >> 8 & 255), b = (n & 255);
-  v = `rgb(${r + (TINTC[0] - r) * a | 0},${g + (TINTC[1] - g) * a | 0},${b + (TINTC[2] - b) * a | 0})`;
-  _cc.set(key, v);
-  return v;
+  const q = TINT ? Math.round(TINT * 4) : 0, key = q ? hex + q + TINTC[0] + TINTC[2] : hex;
+  let v = _cc.get(key); if (v) return v;
+  const p = PIG(hex), a = q / 4;
+  v = `rgb(${p[0] + (TINTC[0] - p[0]) * a | 0},${p[1] + (TINTC[1] - p[1]) * a | 0},${p[2] + (TINTC[2] - p[2]) * a | 0})`;
+  _cc.set(key, v); return v;
 }
 function setTint(a, c) { TINT = a; TINTC = c || [255, 255, 255]; }
 
@@ -63,7 +67,16 @@ function shadow(x, y, r) {
   ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, TAU);
   ctx.fillStyle = 'rgba(20,30,10,.28)'; ctx.fill();
 }
+let BLINK = false;
+// Volumen de aguada: sombra húmeda abajo y reserva de papel arriba.
+function SHD(x, y, rx, ry) {
+  ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.clip();
+  ctx.globalAlpha *= 0.17; ctx.fillStyle = '#1c1410'; ctx.beginPath(); ctx.ellipse(x + rx * 0.1, y + ry * 0.85, rx * 1.15, ry * 0.62, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha *= 1.6; ctx.fillStyle = '#fff8e6'; ctx.beginPath(); ctx.ellipse(x - rx * 0.3, y - ry * 0.55, rx * 0.5, ry * 0.26, -0.3, 0, TAU); ctx.fill();
+  ctx.restore();
+}
 function eye(x, y, r = 2.6) {
+  if (BLINK) { L([x - r, y, x + r, y + 0.5], OUT, 2); return; }
   E(x, y, r, r * 1.15, '#1a1210', 0);
   E(x + r * 0.35, y - r * 0.4, r * 0.38, r * 0.38, '#ffffff', 0);
 }
@@ -88,7 +101,7 @@ function dTea(t, o, sh) {
   ctx.strokeStyle = K(OUT); ctx.lineWidth = 8.5; ctx.stroke();
   ctx.strokeStyle = K('#f7f3ea'); ctx.lineWidth = 4; ctx.stroke();
   // cuerpo de porcelana
-  E(0, -19, 21, 18, '#f7f3ea');
+  E(0, -19, 21, 18, '#f7f3ea'); SHD(0, -19, 21, 18);
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, -19, 20, 17, 0, 0, TAU); ctx.clip();
   E(-6, -4, 26, 8, '#3d6fb8', 0); // franja azul
   for (let i = -2; i <= 2; i++) E(i * 9, -8, 3, 3, '#f7f3ea', 0);
@@ -123,7 +136,7 @@ function dArcher(t, o, sh) {
   L([-5, -43, 1, -35, 7, -43], '#f6ead0', 3);
   E(-10, -38, 4, 6, OWN[o].lite, 0);
   // cabeza
-  E(1, -56, 14.5, 13.5, SKIN);
+  SHD(0, -30, 15, 15); E(1, -56, 14.5, 13.5, SKIN); SHD(1, -56, 14.5, 13.5);
   E(-9, -50, 4, 3, '#f4a6a0', 0);
   eye(4, -55); eye(11.5, -55, 2.3);
   L([0, -61, 7, -60], OUT, 2.2); L([10, -60, 14, -61], OUT, 2.2);
@@ -153,7 +166,7 @@ function dPanda(t, o, sh, hpf) {
   E(-19, -4, 5, 4, '#6b6470', 0); E(19, -4, 5, 4, '#6b6470', 0);
   ctx.save(); ctx.translate(0, b * 0.5);
   // cuerpo
-  E(0, -26, 25, 23, '#f8f5ee');
+  E(0, -26, 25, 23, '#f8f5ee'); SHD(0, -26, 25, 23);
   E(0, -20, 15, 14, '#ffffff', 0);
   // faja del dueño
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, -26, 24, 22, 0, 0, TAU); ctx.clip();
@@ -162,7 +175,7 @@ function dPanda(t, o, sh, hpf) {
   E(-17, -68, 8, 8, '#262228'); E(17, -68, 8, 8, '#262228');
   // cabeza
   ctx.save(); ctx.translate(0, b * 0.6 + chew * 0.3);
-  E(0, -54, 23, 19, '#f8f5ee');
+  E(0, -54, 23, 19, '#f8f5ee'); SHD(0, -54, 23, 19);
   E(-9, -55, 7, 8.5, '#262228', 0, -0.35); E(9, -55, 7, 8.5, '#262228', 0, 0.35);
   if (hpf < 0.3) { L([-12, -57, -6, -53], '#ffffff', 2); L([-12, -53, -6, -57], '#ffffff', 2); L([6, -57, 12, -53], '#ffffff', 2); L([6, -53, 12, -57], '#ffffff', 2); }
   else { E(-8, -55, 2.6, 3, '#ffffff', 0); E(8, -55, 2.6, 3, '#ffffff', 0); E(-7.4, -54.6, 1.3, 1.5, '#1a1210', 0); E(8.6, -54.6, 1.3, 1.5, '#1a1210', 0); }
@@ -198,7 +211,7 @@ function dMonk(t, o, sh) {
   // cuentas
   for (let i = 0; i < 6; i++) { const a = 0.4 + i * 0.47; E(Math.cos(a) * 9, -42 + Math.sin(a) * 7, 2.2, 2.2, '#6b3a1c', 1); }
   // cabeza
-  E(1, -57, 14, 13.5, SKIN);
+  SHD(0, -30, 15, 15); E(1, -57, 14, 13.5, SKIN); SHD(1, -57, 14, 13.5);
   E(-2, -66, 1.2, 1.2, '#c98f6a', 0); E(2, -67, 1.2, 1.2, '#c98f6a', 0); E(6, -66, 1.2, 1.2, '#c98f6a', 0);
   eye(4, -56); eye(11, -56, 2.3);
   L([0, -62, 7, -60 - sw], OUT, 2.4); L([9.5, -60 - sw, 14, -62], OUT, 2.4);
@@ -243,7 +256,7 @@ function dJade(t, o, sh) {
   Q(-3, -9, -8, -22, -2, -26, 3, '#f1c65a'); Q(3, -9, 4, -20, 11, -22, 3, '#f1c65a');
   // mandíbula
   ctx.save(); ctx.rotate(open * 0.5); P([-2, 4, 22, 5, 18, 11, 0, 11], G2); ctx.restore();
-  E(0, 0, 13, 11, G1);
+  E(0, 0, 13, 11, G1); SHD(0, 0, 13, 11);
   R(4, -7, 23, 12, 5, G1);
   E(25, -4, 3, 3, G2, 2); E(25.5, -4.5, 1, 1, OUT, 0);
   eye(4, -3, 3.2);
@@ -325,7 +338,7 @@ function dAshigaru(ph, atk, flag) {
   R(-11, -45, 22, 15, 4, '#252b42', 2);
   L([-9, -40, 9, -40], '#c9a23f', 1.3); L([-9, -35, 9, -35], '#c9a23f', 1.3);
   R(-14, -25, 9, 9, 2, '#252b42', 2); R(-4.5, -25, 9, 10, 2, '#252b42', 2); R(5, -25, 9, 9, 2, '#252b42', 2);
-  E(2, -57, 12.5, 12, '#eac39b');
+  SHD(0, -32, 13, 14); E(2, -57, 12.5, 12, '#eac39b'); SHD(2, -57, 12.5, 12);
   eye(6, -57); eye(12, -57, 2.2);
   L([2, -63, 9, -60], OUT, 2.4); L([10.5, -60, 14, -62], OUT, 2.2);
   L([6, -50, 11, -51], OUT, 1.8);
@@ -359,7 +372,7 @@ function dNinja(ph, atk, air) {
   R(-12, -45, 24, 27, 8, '#2a3050');
   L([-10, -28, 10, -28], '#c8372d', 4);
   L([-6, -44, 2, -32, 8, -44], '#1d2238', 2);
-  E(2, -55, 12, 11.5, '#2a3050');
+  SHD(0, -32, 12, 13); E(2, -55, 12, 11.5, '#2a3050'); SHD(2, -55, 12, 11.5);
   R(-6, -60, 18, 8, 4, '#eac39b', 2);
   E(3, -56, 2, 2.2, '#1a1210', 0); E(9, -56, 2, 2.2, '#1a1210', 0);
   L([-1, -60, 5, -58.5], OUT, 2.2); L([7.5, -58.5, 12, -60], OUT, 2.2);
@@ -387,7 +400,7 @@ function dSamurai(ph, atk, boss) {
   R(-25, -53, 13, 17, 3, A2); R(12, -53, 13, 17, 3, A2);
   L([-23, -46, -14, -46], TR, 1.3); L([14, -46, 23, -46], TR, 1.3);
   // cabeza + máscara
-  E(2, -62, 12.5, 12, boss ? '#c8372d' : '#eac39b');
+  SHD(0, -38, 16, 14); E(2, -62, 12.5, 12, boss ? '#c8372d' : '#eac39b'); SHD(2, -62, 12.5, 12);
   if (boss) {
     E(6, -63, 3, 3.4, '#ffe14d', 1.5); E(12, -63, 2.6, 3, '#ffe14d', 1.5);
     E(6.5, -63, 1.2, 1.4, OUT, 0); E(12.3, -63, 1.1, 1.3, OUT, 0);
@@ -430,7 +443,7 @@ function dSumo(ph, atk) {
   LB(-13, -24, -14 - s * 6, -5 - Math.max(0, s) * 5, 15, SK2); LB(13, -24, 14 + s * 6, -5 - Math.max(0, -s) * 5, 15, SK);
   ctx.save(); ctx.translate(0, -b * 0.6);
   // cuerpo
-  E(0, -44, 33, 30, SK);
+  E(0, -44, 33, 30, SK); SHD(0, -44, 33, 30);
   E(10, -40, 18, 17, '#f7d3b0', 0);
   Q(-6, -50, 4, -44, 16, -50, 1.6, SK2, false);
   E(8, -30, 1.8, 2.4, SK2, 0);
@@ -439,7 +452,7 @@ function dSumo(ph, atk) {
   R(-40, -27, 80, 16, 0, '#5a3b8c', 2); ctx.restore();
   R(-5, -27, 14, 22, 3, '#5a3b8c'); L([-2, -10, -2, -22], '#e9b949', 1.5); L([2, -8, 2, -22], '#e9b949', 1.5); L([6, -10, 6, -22], '#e9b949', 1.5);
   // cabeza
-  E(6, -80, 15, 14, SK);
+  E(6, -80, 15, 14, SK); SHD(6, -80, 15, 14);
   E(-2, -93, 6, 5, '#1d1d28'); R(-4, -99, 10, 5, 2, '#1d1d28', 2);
   ctx.beginPath(); ctx.arc(5, -83, 15, Math.PI * 1.02, Math.PI * 1.9); ctx.lineWidth = 5; ctx.strokeStyle = K('#1d1d28'); ctx.stroke();
   eye(10, -81); eye(17, -81, 2.2);
@@ -466,7 +479,7 @@ function dLion(t, run) {
   }
   LB(-6, -12, -8 - (run ? Math.sin(t * 22) * 8 : 0), -2, 7, '#e8b63a'); LB(8, -12, 10 + (run ? Math.sin(t * 22) * 8 : 0), -2, 7, '#e8b63a');
   // cabeza
-  E(4, -34, 25, 24, '#d5322a');
+  E(4, -34, 25, 24, '#d5322a'); SHD(4, -34, 25, 24);
   E(4, -26, 18, 13, '#f6ead0', 2);
   E(-14, -54, 7, 8, '#e8b63a'); E(20, -54, 7, 8, '#e8b63a');
   P([0, -58, 4, -72, 9, -58], '#e8b63a', 2);
@@ -510,5 +523,22 @@ function drawEnemy(k, ph, atk, air) {
     case 's': dSamurai(ph, atk, false); break;
     case 'u': dSumo(ph, atk); break;
     case 'g': ctx.scale(1.45, 1.45); dSamurai(ph, atk, true); break;
+  }
+}
+
+/* Iconos de las cartas de poder (caja de ~40 px centrada en 0,0) */
+function spellIcon(id, t) {
+  switch (id) {
+    case 'rain': for (let i = -1; i <= 1; i++) { const x = i * 11; L([x + 7, -14, x - 5, 10], '#5a3a1c', 2.5); P([x - 8, 6, x - 4, 15, x, 8], '#dfe4ea', 1.5); L([x + 5, -15, x + 10, -12], '#cf3b2e', 2.5); } break;
+    case 'frost': for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + t * 0.4, c = Math.cos(a) * 15, d = Math.sin(a) * 15; L([-c, -d, c, d], '#8fdcff', 4); L([-c, -d, c, d], '#ffffff', 1.5); } E(0, 0, 4, 4, '#ffffff', 1.5); break;
+    case 'tea': case 'loot': ctx.save(); ctx.translate(id === 'loot' ? -5 : 0, id === 'loot' ? 3 : 0); dCoin(t, 11); ctx.restore(); if (id === 'loot') { ctx.save(); ctx.translate(8, -5); dCoin(t + 1, 9); ctx.restore(); } break;
+    case 'gong': L([-12, -16, 12, -16], '#5a3a1c', 3); L([-8, -16, -6, -8], '#5a3a1c', 2); L([8, -16, 6, -8], '#5a3a1c', 2); E(0, 2, 13, 13, '#e8b63a', 2.5); E(0, 2, 6, 6, '#b07d12', 1.5); break;
+    case 'heal': E(0, 0, 15, 15, '#2fa07a', 2.5); R(-3.5, -10, 7, 20, 2, '#ffffff', 0); R(-10, -3.5, 20, 7, 2, '#ffffff', 0); break;
+    case 'fire': for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + t * 0.5; L([Math.cos(a) * 5, Math.sin(a) * 5, Math.cos(a) * 16, Math.sin(a) * 16], ['#cf3b2e', '#e8b63a', '#2fa07a', '#3d6fb8'][i % 4], 3.5); } E(0, 0, 4, 4, '#fff3b0', 1.5); break;
+    case 'fog': E(-6, 4, 12, 8, '#b9b4aa', 2); E(7, 2, 11, 8, '#d6d1c6', 2); E(0, -6, 10, 7, '#e8e3d8', 2); break;
+    case 'rage': P([-12, 12, -4, -14, 0, -2, 6, -16, 13, 12, 0, 6], '#cf3b2e', 2.5); P([-4, 10, 1, -2, 6, 10], '#e8b63a', 0); break;
+    case 'reinf': for (const x of [-8, 8]) { E(x, 4, 7, 7, '#eac39b', 2); P([x - 11, 1, x, -10, x + 11, 1, x, -1], '#22222b', 2); } break;
+    case 'sake': R(-7, -4, 14, 18, 4, '#f7f3ea', 2.5); R(-3.5, -14, 7, 11, 2, '#f7f3ea', 2.5); R(-7, 2, 14, 6, 0, '#cf3b2e', 0); break;
+    case 'burn': L([10, -12, -8, 10], '#5a3a1c', 3); P([-12, 6, -6, 15, -3, 8], '#dfe4ea', 1.5); P([4, -16, 14, -18, 16, -6, 10, -10], '#e8862e', 2); break;
   }
 }

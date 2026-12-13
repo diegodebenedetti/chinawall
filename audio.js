@@ -43,6 +43,8 @@ const Snd = {
       case 'dig': this.noise(0.12, 0.16, 600); break;
       case 'click': this.tone(620, 0.04, 'triangle', 0.08); break;
       case 'ping': this.tone(880, 0.12, 'sine', 0.14); this.tone(1175, 0.2, 'sine', 0.14, null, now + 0.1); break;
+      case 'card': this.tone(660, 0.08, 'triangle', 0.1); this.tone(990, 0.14, 'triangle', 0.1, null, now + 0.07); break;
+      case 'spell': this.tone(392, 0.5, 'sine', 0.16, 784); this.noise(0.3, 0.08, 3000, 'bandpass'); break;
       case 'lion': this.tone(98, 1.2, 'sine', 0.3); this.tone(196.5, 1.0, 'triangle', 0.12); this.noise(0.5, 0.12, 5000, 'highpass'); for (let i = 0; i < 6; i++) this.noise(0.05, 0.12, 2500, 'bandpass', now + i * 0.09); break;
       case 'horn': this.tone(131, 1.1, 'sawtooth', 0.09, 139); this.tone(196, 1.1, 'sawtooth', 0.06, 208); break;
       case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.14, null, now + i * 0.12)); break;

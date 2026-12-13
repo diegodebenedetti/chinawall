@@ -33,33 +33,47 @@ const Net = {
     } catch (e) { this.state = 'off'; }
   },
   err: '', peer: null, conn: null, _rp: null, _rAt: 0, _dirty: false, _hb: 0, _role: null,
+  _tryAt: 0, _ever: false,
   _flush() {
+    const now = performance.now(), p = this.peer;
+    // Reintentos: la partida no se abandona por un corte; se vuelve a conectar sola.
+    if (p && now - this._tryAt > 3000) {
+      const c0 = this.conn, stale = c0 && c0.open && this._rAt && now - this._rAt > 6000;
+      if (p.destroyed) { this._tryAt = now; this.peer = null; this.conn = null; this._peerSync(); return; }
+      if (p.disconnected) { this._tryAt = now; try { p.reconnect(); } catch (e) {} }
+      else if (this._role === 'g' && p.open && (!c0 || !c0.open || stale)) {
+        this._tryAt = now; try { if (c0) c0.close(); } catch (e) {}
+        const nc = this.conn = p.connect('murdragon-' + String(this._mine.g).toLowerCase(), { serialization: 'json', reliable: false }); this._wire(nc);
+      }
+    }
     const c = this.conn; if (!c || !c.open) return;
-    const now = performance.now(); if (!this._dirty && now - this._hb < 1000) return;
+    if (!this._dirty && now - this._hb < 700) return;
     this._dirty = false; this._hb = now; try { c.send(this._mine); } catch (e) {}
   },
   _wire(c) {
-    c.on('data', d => { if (d && typeof d === 'object') { this._rp = d; this._rAt = performance.now(); } });
+    c.on('data', d => { if (this.conn !== c) return; if (d && typeof d === 'object') { this._rp = d; this._rAt = performance.now(); this._ever = true; } });
     c.on('open', () => { this._dirty = true; });
-    c.on('close', () => { if (this.conn === c) { this.conn = null; this._rAt = 0; } });
+    c.on('close', () => { if (this.conn === c) this.conn = null; });
     c.on('error', () => {});
   },
   _peerSync() {
     const m = this._mine, role = m.r === 'h' || m.r === 'g' ? m.r : null;
-    if (!role || !m.g) { if (this.peer) { try { this.peer.destroy(); } catch (e) {} } this.peer = this.conn = this._rp = this._role = null; this._rAt = 0; return; }
+    if (!role || !m.g) { if (this.peer) { try { this.peer.destroy(); } catch (e) {} } this.peer = this.conn = this._rp = this._role = null; this._rAt = 0; this._ever = false; return; }
     if (this.peer) return;
-    this.err = ''; this._role = role;
+    this.err = ''; this._role = role; this._tryAt = performance.now();
     const id = 'murdragon-' + String(m.g).toLowerCase();
     const p = this.peer = role === 'h' ? new Peer(id) : new Peer();
     p.on('error', e => {
       if (this.peer !== p) return;
+      if (this._ever) return;
       if (e.type === 'peer-unavailable') this.err = 'No encontramos esa partida. Revisá el código.';
       else if (e.type === 'unavailable-id') this.err = 'Ese código ya está en uso. Creá la partida de nuevo.';
-      else if (!this.conn) this.err = 'No se pudo conectar. Revisá la conexión e intentá de nuevo.';
+      else if (!this.conn && role === 'g') this.err = 'No se pudo conectar. Revisá la conexión e intentá de nuevo.';
     });
     p.on('disconnected', () => { if (this.peer === p && !p.destroyed) { try { p.reconnect(); } catch (e) {} } });
     if (role === 'h') p.on('connection', c => {
-      if (this.conn && this.conn.open && performance.now() - this._rAt < 4000) { c.on('open', () => c.close()); return; }
+      if (this.conn && this.conn.open && performance.now() - this._rAt < 2000) { c.on('open', () => c.close()); return; }
+      try { if (this.conn) this.conn.close(); } catch (e) {}
       this.conn = c; this._wire(c);
     });
     else p.on('open', () => { if (this.peer !== p) return; const c = this.conn = p.connect(id, { serialization: 'json', reliable: false }); this._wire(c); });
